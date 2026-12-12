@@ -401,13 +401,12 @@
         });
     }
 
-    // --- 3. ЗАГРУЗКА ПАР ИЗ ЛОКАЛЬНОГО ФАЙЛА ---
+    // --- 3. УМНАЯ ЗАГРУЗКА ПАР ИЗ CSV ---
     function loadScheduleFromCSV() {
         const container = document.getElementById('schedule-content');
         container.innerHTML = '<div class="loading">Загрузка данных из data.csv...</div>';
 
-        // Читаем файл data.csv из той же папки, где лежит index.html
-        fetch('data.csv')
+        fetch('data.csv?t=' + new Date().getTime()) // Добавляем время, чтобы браузер не кэшировал старый файл
             .then(response => {
                 if (!response.ok) throw new Error('Файл data.csv не найден.');
                 return response.text();
@@ -423,61 +422,78 @@
             });
     }
 
+    // Улучшенный парсер
     function parseCSV(csvText, container) {
         const targetGroup = 'СЭ-251';
         const lines = csvText.split(/\r?\n/);
         
-        let currentDate = "Неизвестная дата";
-        let isTargetGroupFound = false;
-        let groupColIndex = -1;
+        let currentDate = null;
         let result = {};
+        let groupFound = false;
 
+        // Сначала найдем все заголовки с датами, чтобы понимать, какой сейчас день
         for (let i = 0; i < lines.length; i++) {
-            let row = [];
-            let inQuotes = false;
-            let currentVal = '';
-            for (let char of lines[i]) {
-                if (char === '"') { inQuotes = !inQuotes; } 
-                else if (char === ',' && !inQuotes) { row.push(currentVal.trim()); currentVal = ''; } 
-                else { currentVal += char; }
-            }
-            row.push(currentVal.trim());
-
-            for (let cell of row) {
-                if (cell.match(/\d{2}\.\d{2}\.\d{4}/)) {
-                    currentDate = cell.replace(/\n/g, ' ').trim();
-                    break;
-                }
+            let line = lines[i];
+            
+            // Ищем дату в строке (например, "07.12.2026 ПОНЕДЕЛЬНИК")
+            let dateMatch = line.match(/(\d{2}\.\d{2}\.\d{4}.*?)(?=,|$)/);
+            if (dateMatch) {
+                currentDate = dateMatch[1].replace(/"/g, '').trim();
             }
 
-            for (let c = 0; c < row.length; c++) {
-                if (row[c] === targetGroup) {
-                    isTargetGroupFound = true;
-                    groupColIndex = c;
-                    break;
+            // Проверяем, есть ли в этой строке наша группа
+            if (line.includes(targetGroup)) {
+                // Если мы нашли группу, начинаем вытаскивать данные из строк НИЖЕ
+                groupFound = true;
+                let groupColumnIndex = -1;
+                
+                // Разбираем строку, чтобы понять, в каком столбце группа
+                let cols = line.split(',');
+                for (let c = 0; c < cols.length; c++) {
+                    if (cols[c].replace(/"/g, '').trim() === targetGroup) {
+                        groupColumnIndex = c;
+                        break;
+                    }
+                }
+
+                if (groupColumnIndex === -1) continue;
+
+                // Идем вниз по строкам, пока не кончится блок этой группы
+                for (let j = i + 1; j < lines.length; j++) {
+                    let row = lines[j].split(',');
+                    // Если дошли до другой группы или пустой строки, останавливаемся
+                    if (row[groupColumnIndex] && row[groupColumnIndex].replace(/"/g, '').trim().match(/^[А-ЯЁ]{2,4}-\d{3}$/)) {
+                        break;
+                    }
+
+                    let paraNum = row[1] ? row[1].replace(/"/g, '').trim() : '';
+                    let subject = row[groupColumnIndex] ? row[groupColumnIndex].replace(/"/g, '').trim() : '';
+                    let room = row[groupColumnIndex + 1] ? row[groupColumnIndex + 1].replace(/"/g, '').trim() : '';
+                    
+                    // Если есть номер пары и предмет
+                    if (paraNum && subject && !isNaN(parseInt(paraNum))) {
+                        let teacher = '';
+                        // Преподаватель обычно в следующей строке под предметом
+                        if (lines[j + 1]) {
+                            let nextRow = lines[j + 1].split(',');
+                            teacher = nextRow[groupColumnIndex] ? nextRow[groupColumnIndex].replace(/"/g, '').trim() : '';
+                        }
+
+                        if (!result[currentDate]) result[currentDate] = [];
+                        result[currentDate].push({
+                            para: paraNum,
+                            subject: subject,
+                            room: room,
+                            teacher: teacher
+                        });
+                    }
                 }
             }
+        }
 
-            if (isTargetGroupFound && groupColIndex !== -1) {
-                if (row[groupColIndex] && row[groupColIndex] !== targetGroup && row[groupColIndex].match(/^[А-ЯЁ]{2,4}-\d{3}$/)) {
-                    break; 
-                }
-
-                let paraNum = row[1]; 
-                let subject = row[groupColIndex]; 
-                let room = row[groupColIndex + 2] || row[groupColIndex + 1]; 
-                let teacher = lines[i + 1] ? lines[i + 1].split(',')[groupColIndex].replace(/"/g, '').trim() : "";
-
-                if (subject && paraNum && !isNaN(parseInt(paraNum)) && parseInt(paraNum) <= 7) {
-                    if (!result[currentDate]) result[currentDate] = [];
-                    result[currentDate].push({
-                        para: paraNum,
-                        subject: subject,
-                        room: room,
-                        teacher: teacher
-                    });
-                }
-            }
+        if (!groupFound) {
+            container.innerHTML = `<div class="error-msg">Группа ${targetGroup} не найдена в файле.</div>`;
+            return;
         }
 
         renderParsedSchedule(result, container);
@@ -485,7 +501,7 @@
 
     function renderParsedSchedule(data, container) {
         if (Object.keys(data).length === 0) {
-            container.innerHTML = '<div class="loading">Данные для группы СЭ-251 не найдены.</div>';
+            container.innerHTML = '<div class="loading">Данные для группы СЭ-251 не найдены (возможно, пар нет).</div>';
             return;
         }
 
@@ -494,6 +510,7 @@
             html += `<div class="schedule-day">`;
             html += `<div class="schedule-day-title">${date}</div>`;
             
+            // Сортируем по номеру пары
             data[date].sort((a, b) => parseInt(a.para) - parseInt(b.para));
             
             data[date].forEach(lesson => {
@@ -503,23 +520,5 @@
                         <div class="schedule-lesson-info">
                             <div class="schedule-lesson-subj">${lesson.subject}</div>
                             <div class="schedule-lesson-details">
-                                <span>👨‍🏫 ${lesson.teacher}</span>
-                                <span>🚪 ${lesson.room}</span>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-            html += `</div>`;
-        }
-        container.innerHTML = html;
-    }
-
-    // --- Инициализация ---
-    renderTimes();
-    updateHighlights();
-    setInterval(updateHighlights, 60000);
-})();
-</script>
-</body>
-</html>
+                                ${lesson.teacher ? `<span>👨‍🏫 ${lesson.teacher}</span>` : ''}
+                               
