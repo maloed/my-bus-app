@@ -81,15 +81,26 @@
 
         .site-footer { text-align: center; color: #555; font-size: 0.7rem; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border); }
         
-        #schedule-content { background: var(--card); border-radius: 12px; padding: 15px; border: 1px solid var(--border); }
-        .schedule-lesson { display: flex; gap: 12px; margin-bottom: 10px; background: var(--time-bg); padding: 10px; border-radius: 8px; }
-        .schedule-lesson-num { font-family: 'SF Mono', 'Consolas', monospace; font-weight: bold; color: var(--text-muted); font-size: 1.1rem; width: 20px; text-align: center; }
-        .schedule-lesson-info { flex: 1; }
-        .schedule-lesson-subj { font-weight: 600; color: var(--text); margin-bottom: 2px; }
-        .schedule-lesson-details { font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 15px; flex-wrap: wrap; }
-        
-        .loading { text-align: center; padding: 30px; color: var(--text-muted); font-size: 1rem; }
-        .error-msg { text-align: center; padding: 30px; color: #ff8888; font-size: 0.9rem; }
+        /* Стили для встроенной таблицы */
+        .iframe-container {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            height: 75vh; /* Высота окна */
+            min-height: 500px;
+        }
+        iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        .table-warning {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            padding: 10px;
+        }
 
         @media (max-width: 520px) {
             .stop-selector { grid-template-columns: 1fr; }
@@ -98,6 +109,7 @@
             .tab { padding: 7px 16px; font-size: 0.85rem; }
             .nav-btn { padding: 6px 12px; font-size: 0.75rem; }
             .call-table td, .call-table th { font-size: 0.75rem; }
+            .iframe-container { height: 60vh; }
         }
     </style>
 </head>
@@ -211,15 +223,22 @@
         <footer class="site-footer">Данные со стенда</footer>
     </div>
 
-    <!-- ПАРЫ -->
+    <!-- ПАРЫ (ВСТРОЕННАЯ ТАБЛИЦА) -->
     <div class="view" id="view-classes">
         <header class="site-header">
             <h1>Расписание <span>пар</span></h1>
-            <p>Группа СЭ-251</p>
+            <p>Актуальная таблица техникума</p>
         </header>
-        <div id="schedule-content">
-            <div class="loading">Поиск расписания...</div>
+        
+        <div class="table-warning">
+            Если таблица не отображается, нажмите <a href="https://docs.google.com/spreadsheets/d/1Zpi_zeo3whDWeX1QqX7oFYnoeDTRh15XGjFyB3cgW8E/edit?usp=sharing" target="_blank" style="color: var(--accent-bright);">сюда</a>, чтобы открыть её в новой вкладке.
         </div>
+
+        <div class="iframe-container">
+            <!-- Встраиваем гугл таблицу. gid=1388029638 указывает на ваш лист с расписанием -->
+            <iframe src="https://docs.google.com/spreadsheets/d/1Zpi_zeo3whDWeX1QqX7oFYnoeDTRh15XGjFyB3cgW8E/edit?usp=sharing&gid=1388029638&rm=minimal&widget=true&headers=false"></iframe>
+        </div>
+        
         <footer class="site-footer">Источник: Google Таблица ККСТ</footer>
     </div>
 
@@ -237,31 +256,10 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
             
             if (btn.dataset.view === 'bus') updateHighlights();
-            if (btn.dataset.view === 'classes') loadScheduleFromCSV();
         });
     });
 
-    document.querySelectorAll('.tab').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
-            document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
-            btn.classList.add('active');
-            document.getElementById('panel-' + btn.dataset.route).classList.add('active');
-        });
-    });
-
-    document.querySelectorAll('.stop').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-            var panel = btn.closest('.panel');
-            panel.querySelectorAll('.stop').forEach(function(b) { b.classList.remove('active'); });
-            panel.querySelectorAll('.schedule').forEach(function(b) { b.classList.remove('active'); });
-            btn.classList.add('active');
-            document.getElementById('box-' + btn.dataset.stop).classList.add('active');
-            updateHighlights();
-        });
-    });
-
-    // --- Автобусы ---
+    // --- Автобусы (Логика) ---
     function renderTimes() {
         document.querySelectorAll('.times-grid').forEach(function(grid) {
             var times = grid.dataset.times.split(',');
@@ -305,121 +303,6 @@
                 }
             });
         });
-    }
-
-    // --- УМНЫЙ ПАРСЕР ПАР ---
-    function loadScheduleFromCSV() {
-        const container = document.getElementById('schedule-content');
-        container.innerHTML = '<div class="loading">Анализ всей таблицы...</div>';
-
-        fetch('data.csv?t=' + new Date().getTime()) 
-            .then(response => {
-                if (!response.ok) throw new Error('Файл data.csv не найден.');
-                return response.text();
-            })
-            .then(csvText => {
-                parseCSV(csvText, container);
-            })
-            .catch(err => {
-                container.innerHTML = `<div class="error-msg">Ошибка: ${err.message}</div>`;
-            });
-    }
-
-    function parseCSV(csvText, container) {
-        const targetGroup = 'СЭ-251';
-        const lines = csvText.split(/\r?\n/);
-        
-        let groupFound = false;
-        let lessons = [];
-        let groupColIndex = -1;
-
-        // Проходим по ВСЕМ строкам файла
-        for (let i = 0; i < lines.length; i++) {
-            let row = lines[i].split(',');
-            
-            // Очищаем ячейки от кавычек и лишних пробелов
-            let cleanRow = row.map(cell => cell.replace(/["\r\n]/g, '').trim());
-
-            // 1. Если еще не нашли группу, ищем ее в текущей строке
-            if (!groupFound) {
-                let colIdx = cleanRow.indexOf(targetGroup);
-                if (colIdx !== -1) {
-                    // Нашли! Запоминаем столбец, в котором она находится
-                    groupColIndex = colIdx;
-                    groupFound = true;
-                    continue; // Переходим к следующей строке, чтобы начать собирать данные
-                }
-            }
-
-            // 2. Если группу уже нашли, собираем данные, пока не наткнемся на другую группу
-            if (groupFound) {
-                // Проверяем, не началась ли другая группа (например, СЭ-252)
-                let cellValue = cleanRow[groupColIndex];
-                if (cellValue && cellValue.match(/^[А-ЯЁ]{2,4}-\d{3}$/) && cellValue !== targetGroup) {
-                    // Если наткнулись на новую группу — прекращаем сбор
-                    break;
-                }
-
-                // Ищем номер пары в первом столбце (или во втором)
-                let paraNum = cleanRow[0];
-                if (!paraNum || isNaN(parseInt(paraNum))) {
-                    paraNum = cleanRow[1]; // Резерв
-                }
-
-                // Если нашли номер пары и предмет в нашем столбце
-                if (paraNum && !isNaN(parseInt(paraNum)) && parseInt(paraNum) <= 7 && cellValue) {
-                    let room = cleanRow[groupColIndex + 1] || '';
-                    
-                    // Преподаватель обычно в следующей строке под предметом
-                    let teacher = '';
-                    if (i + 1 < lines.length) {
-                        let nextRow = lines[i + 1].split(',').map(c => c.replace(/["\r\n]/g, '').trim());
-                        teacher = nextRow[groupColIndex] || '';
-                    }
-
-                    lessons.push({
-                        para: paraNum,
-                        subject: cellValue,
-                        room: room,
-                        teacher: teacher
-                    });
-                }
-            }
-        }
-
-        if (!groupFound) {
-            container.innerHTML = '<div class="error-msg">Группа СЭ-251 не найдена в файле.</div>';
-            return;
-        }
-
-        // Сортируем по номеру пары (чтобы шли по порядку: 1, 2, 3...)
-        lessons.sort((a, b) => parseInt(a.para) - parseInt(b.para));
-
-        renderParsedSchedule(lessons, container);
-    }
-
-    function renderParsedSchedule(data, container) {
-        if (data.length === 0) {
-            container.innerHTML = '<div class="loading">Расписание для группы найдено, но пары не обнаружены.</div>';
-            return;
-        }
-
-        let html = '';
-        data.forEach(lesson => {
-            html += `
-                <div class="schedule-lesson">
-                    <div class="schedule-lesson-num">${lesson.para}</div>
-                    <div class="schedule-lesson-info">
-                        <div class="schedule-lesson-subj">${lesson.subject}</div>
-                        <div class="schedule-lesson-details">
-                            ${lesson.teacher ? `<span>👨‍🏫 ${lesson.teacher}</span>` : ''}
-                            ${lesson.room ? `<span>🚪 ${lesson.room}</span>` : ''}
-                        </div>
-                    </div>
-                </div>
-            `;
-        });
-        container.innerHTML = html;
     }
 
     // --- Инициализация ---
