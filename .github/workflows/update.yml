@@ -1,5 +1,6 @@
 name: Auto Update Schedule Data
-
+permissions:
+  contents: write
 on:
   schedule:
     # Запускать каждый день в 03:00 ночи по Москве
