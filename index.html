@@ -11,60 +11,25 @@
     
     <style>
         :root {
-            --bg: #0a0a0a;
-            --card: #141414;
-            --card-hover: #1c1c1c;
-            --accent: #8b1a1a;
-            --accent-bright: #b22222;
-            --accent-soft: #3d0c0c;
-            --text: #e8e8e8;
-            --text-muted: #9a9a9a;
-            --border: #2a2a2a;
-            --time-bg: #1e1e1e;
-            --time-bg-past: #131313;
-            --time-text: #e0e0e0;
-            --time-text-past: #555;
+            --bg: #0a0a0a; --card: #141414; --card-hover: #1c1c1c; --accent: #8b1a1a;
+            --accent-bright: #b22222; --accent-soft: #3d0c0c; --text: #e8e8e8;
+            --text-muted: #9a9a9a; --border: #2a2a2a; --time-bg: #1e1e1e;
+            --time-bg-past: #131313; --time-text: #e0e0e0; --time-text-past: #555;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.5;
-            padding: 20px 12px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            min-height: 100vh;
-            font-size: 14px;
-            -webkit-font-smoothing: antialiased;
-            user-select: none; 
-            -webkit-user-select: none;
+            background: var(--bg); color: var(--text); line-height: 1.5;
+            padding: 20px 12px; display: flex; flex-direction: column; align-items: center;
+            min-height: 100vh; font-size: 14px; -webkit-font-smoothing: antialiased;
+            user-select: none; -webkit-user-select: none;
         }
         .page { width: 100%; max-width: 720px; margin: 0 auto; flex: 1; position: relative; }
         
-        .top-nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-            padding-bottom: 15px;
-            border-bottom: 1px solid var(--border);
-        }
+        .top-nav { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid var(--border); }
         .nav-logo { font-weight: 700; font-size: 1.1rem; color: var(--text-muted); letter-spacing: 0.5px; }
         .nav-links { display: flex; gap: 8px; }
-        .nav-btn {
-            background: var(--card);
-            border: 1px solid var(--border);
-            color: var(--text-muted);
-            padding: 8px 16px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 0.85rem;
-            font-family: inherit;
-            transition: all .2s;
-            -webkit-tap-highlight-color: transparent;
-        }
+        .nav-btn { background: var(--card); border: 1px solid var(--border); color: var(--text-muted); padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-family: inherit; transition: all .2s; }
         .nav-btn:hover { background: var(--card-hover); color: var(--text); }
         .nav-btn.active { background: var(--accent); border-color: var(--accent-bright); color: #fff; }
 
@@ -77,16 +42,8 @@
         .site-header h1 span { color: var(--accent-bright); }
         .site-header p { color: var(--text-muted); font-size: 0.8rem; margin-top: 5px; }
         
-        .live-clock {
-            display: inline-flex; align-items: center; gap: 6px;
-            background: #112211; color: #4ade80; padding: 4px 12px;
-            border-radius: 20px; font-size: 0.75rem; font-weight: 600;
-            border: 1px solid #166534; margin-top: 10px;
-        }
-        .live-clock::before {
-            content: ''; width: 6px; height: 6px; background: #4ade80;
-            border-radius: 50%; box-shadow: 0 0 6px #4ade80; animation: pulse 2s infinite;
-        }
+        .live-clock { display: inline-flex; align-items: center; gap: 6px; background: #112211; color: #4ade80; padding: 4px 12px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; border: 1px solid #166534; margin-top: 10px; }
+        .live-clock::before { content: ''; width: 6px; height: 6px; background: #4ade80; border-radius: 50%; box-shadow: 0 0 6px #4ade80; animation: pulse 2s infinite; }
         @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
         
         .tabs { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px; }
@@ -99,7 +56,6 @@
         
         .stop-selector { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
         .stop-selector.single { grid-template-columns: 1fr; }
-        
         .stop { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 14px 12px; cursor: pointer; text-align: center; transition: all .2s; color: var(--text); font-size: 0.88rem; font-family: inherit; }
         .stop:hover { background: var(--card-hover); border-color: var(--accent); }
         .stop.active { background: var(--accent-soft); border-color: var(--accent-bright); color: #fff; }
@@ -112,57 +68,25 @@
         .schedule-head h2 { font-size: 1rem; color: var(--accent-bright); font-weight: 600; }
         
         .times-grid { display: flex; flex-wrap: wrap; gap: 8px; }
-        .time-badge { 
-            background: var(--time-bg); color: var(--time-text); font-family: 'SF Mono', 'Consolas', monospace;
-            font-size: 0.9rem; font-weight: 500; padding: 6px 12px; border-radius: 8px; 
-            border: 1px solid transparent; min-width: 65px; text-align: center; transition: all 0.3s ease;
-            position: relative;
-        }
+        .time-badge { background: var(--time-bg); color: var(--time-text); font-family: 'SF Mono', 'Consolas', monospace; font-size: 0.9rem; font-weight: 500; padding: 6px 12px; border-radius: 8px; border: 1px solid transparent; min-width: 65px; text-align: center; transition: all 0.3s ease; position: relative; }
         .time-badge.past { background: var(--time-bg-past); color: var(--time-text-past); border-color: #1a1a1a; }
-        .time-badge.next {
-            background: var(--accent-soft); color: #fff; border-color: var(--accent-bright);
-            box-shadow: 0 0 12px rgba(178, 34, 34, 0.4); transform: scale(1.05); font-weight: 700;
-        }
-        .info-badge {
-            position: absolute; top: -6px; right: -6px; background: #1a1a1a; color: #e8e8e8;
-            font-size: 0.6rem; font-weight: 700; width: 14px; height: 14px; display: flex; align-items: center;
-            justify-content: center; border-radius: 4px; border: 1px solid #444; font-family: system-ui, sans-serif;
-            z-index: 2; box-shadow: 0 1px 3px rgba(0,0,0,0.5);
-        }
+        .time-badge.next { background: var(--accent-soft); color: #fff; border-color: var(--accent-bright); box-shadow: 0 0 12px rgba(178, 34, 34, 0.4); transform: scale(1.05); font-weight: 700; }
+        .info-badge { position: absolute; top: -6px; right: -6px; background: #1a1a1a; color: #e8e8e8; font-size: 0.6rem; font-weight: 700; width: 14px; height: 14px; display: flex; align-items: center; justify-content: center; border-radius: 4px; border: 1px solid #444; font-family: system-ui, sans-serif; z-index: 2; box-shadow: 0 1px 3px rgba(0,0,0,0.5); }
 
-        .table-container {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 10px;
-            overflow: hidden;
-            margin-bottom: 12px;
-        }
+        .table-container { background: var(--card); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
         .call-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.8rem; }
         .call-table th, .call-table td { padding: 8px 4px; border: 1px solid var(--border); }
-        .call-table th {
-            background: #111; color: var(--text-muted); font-weight: 600; font-size: 0.7rem;
-            text-transform: uppercase; letter-spacing: 0.3px;
-        }
+        .call-table th { background: #111; color: var(--text-muted); font-weight: 600; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.3px; }
         .call-table th:first-child { width: 30px; }
         .call-table td { font-family: 'SF Mono', 'Consolas', monospace; color: var(--text); }
         .call-table tr:nth-child(even) td { background: #181818; }
-        .break-row td {
-            background: #0f0f0f !important; color: var(--accent-bright);
-            font-family: system-ui, -apple-system, sans-serif; font-size: 0.65rem;
-            font-weight: 600; letter-spacing: 0.5px; padding: 4px;
-        }
+        .break-row td { background: #0f0f0f !important; color: var(--accent-bright); font-family: system-ui, -apple-system, sans-serif; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.5px; padding: 4px; }
         .para-num { font-weight: 700; color: var(--text-muted); font-size: 0.85rem; }
-        .para-label {
-            writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.55rem;
-            color: var(--text-muted); text-transform: uppercase; padding: 0; display: inline-block; margin-top: 2px;
-        }
+        .para-label { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 0.55rem; color: var(--text-muted); text-transform: uppercase; padding: 0; display: inline-block; margin-top: 2px; }
 
         .site-footer { text-align: center; color: #555; font-size: 0.7rem; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border); }
         
         #schedule-content { background: var(--card); border-radius: 12px; padding: 15px; border: 1px solid var(--border); }
-        .schedule-day { margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
-        .schedule-day:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        .schedule-day-title { font-size: 1.1rem; font-weight: 600; color: var(--accent-bright); margin-bottom: 10px; display: flex; justify-content: space-between;}
         .schedule-lesson { display: flex; gap: 12px; margin-bottom: 10px; background: var(--time-bg); padding: 10px; border-radius: 8px; }
         .schedule-lesson-num { font-family: 'SF Mono', 'Consolas', monospace; font-weight: bold; color: var(--text-muted); font-size: 1.1rem; width: 20px; text-align: center; }
         .schedule-lesson-info { flex: 1; }
@@ -296,7 +220,7 @@
     <div class="view" id="view-classes">
         <header class="site-header">
             <h1>Расписание <span>пар</span></h1>
-            <p>Группа СЭ-251</p>
+            <p>Группа СЭ-251 (сегодня)</p>
         </header>
         <div id="schedule-content">
             <div class="loading">Загрузка данных...</div>
@@ -308,7 +232,7 @@
 
 <script>
 (function() {
-    // --- 1. Навигация ---
+    // --- Навигация ---
     document.querySelectorAll('.nav-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
             document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -342,7 +266,7 @@
         });
     });
 
-    // --- 2. Автобусы ---
+    // --- Автобусы ---
     function renderTimes() {
         document.querySelectorAll('.times-grid').forEach(function(grid) {
             var times = grid.dataset.times.split(',');
@@ -368,11 +292,8 @@
     function updateHighlights() {
         var now = new Date();
         var currentTotalMinutes = (now.getHours() * 60) + now.getMinutes();
-
         var clockEl = document.getElementById('live-clock');
-        if (clockEl) {
-            clockEl.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-        }
+        if (clockEl) clockEl.textContent = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
 
         document.querySelectorAll('.times-grid').forEach(function(grid) {
             var badges = Array.from(grid.children);
@@ -391,12 +312,12 @@
         });
     }
 
-    // --- 3. ЗАГРУЗКА ПАР ИЗ ЛОКАЛЬНОГО ФАЙЛА (Умный поиск) ---
+    // --- ПАРЫ (ПРОСТОЙ ПОИСК) ---
     function loadScheduleFromCSV() {
         const container = document.getElementById('schedule-content');
-        container.innerHTML = '<div class="loading">Загрузка данных из data.csv...</div>';
+        container.innerHTML = '<div class="loading">Загрузка данных...</div>';
 
-        fetch('data.csv?t=' + new Date().getTime()) // Добавляем время, чтобы сбросить кэш
+        fetch('data.csv?t=' + new Date().getTime()) 
             .then(response => {
                 if (!response.ok) throw new Error('Файл data.csv не найден.');
                 return response.text();
@@ -405,113 +326,79 @@
                 parseCSV(csvText, container);
             })
             .catch(err => {
-                container.innerHTML = `<div class="error-msg">
-                    Ошибка: ${err.message}<br>
-                    Убедитесь, что файл data.csv скачался (нажмите "Run workflow" в GitHub Actions).
-                </div>`;
+                container.innerHTML = `<div class="error-msg">Ошибка: ${err.message}</div>`;
             });
     }
 
     function parseCSV(csvText, container) {
         const targetGroup = 'СЭ-251';
         const lines = csvText.split(/\r?\n/);
-        
-        let currentDate = "Неизвестная дата";
-        let result = {};
-        let groupFound = false;
+        let result = [];
+        let groupColIndex = -1;
 
+        // Ищем строку, где есть название группы
         for (let i = 0; i < lines.length; i++) {
-            let line = lines[i];
-            
-            // Ищем дату в строке
-            let dateMatch = line.match(/(\d{2}\.\d{2}\.\d{4}.*?)(?=,|$)/);
-            if (dateMatch) {
-                currentDate = dateMatch[1].replace(/"/g, '').trim();
-            }
-
-            // Если нашли нашу группу
-            if (line.includes(targetGroup)) {
-                groupFound = true;
-                let groupColumnIndex = -1;
-                
-                let cols = line.split(',');
+            if (lines[i].includes(targetGroup)) {
+                // Разбиваем строку, чтобы найти номер столбца
+                let cols = lines[i].split(',');
                 for (let c = 0; c < cols.length; c++) {
                     if (cols[c].replace(/"/g, '').trim() === targetGroup) {
-                        groupColumnIndex = c;
+                        groupColIndex = c;
                         break;
                     }
                 }
-
-                if (groupColumnIndex === -1) continue;
-
-                // Идем вниз по строкам, собираем пары
-                for (let j = i + 1; j < lines.length; j++) {
-                    let row = lines[j].split(',');
-                    // Если наткнулись на другую группу или пустую строку с новой группой, останавливаемся
-                    if (row[groupColumnIndex] && row[groupColumnIndex].replace(/"/g, '').trim().match(/^[А-ЯЁ]{2,4}-\d{3}$/)) {
-                        break;
-                    }
-
-                    let paraNum = row[1] ? row[1].replace(/"/g, '').trim() : '';
-                    let subject = row[groupColumnIndex] ? row[groupColumnIndex].replace(/"/g, '').trim() : '';
-                    let room = row[groupColumnIndex + 1] ? row[groupColumnIndex + 1].replace(/"/g, '').trim() : '';
-                    
-                    if (paraNum && subject && !isNaN(parseInt(paraNum))) {
-                        let teacher = '';
-                        if (lines[j + 1]) {
-                            let nextRow = lines[j + 1].split(',');
-                            teacher = nextRow[groupColumnIndex] ? nextRow[groupColumnIndex].replace(/"/g, '').trim() : '';
+                
+                // Если нашли столбец, начинаем собирать данные из строк ниже
+                if (groupColIndex !== -1) {
+                    for (let j = i + 1; j < lines.length; j++) {
+                        let row = lines[j].split(',');
+                        // Если наткнулись на другую группу, останавливаемся
+                        if (row[groupColIndex] && row[groupColIndex].replace(/"/g, '').trim().match(/^[А-ЯЁ]{2,4}-\d{3}$/)) {
+                            break;
                         }
 
-                        if (!result[currentDate]) result[currentDate] = [];
-                        result[currentDate].push({
-                            para: paraNum,
-                            subject: subject,
-                            room: room,
-                            teacher: teacher
-                        });
+                        let paraNum = row[1] ? row[1].replace(/"/g, '').trim() : '';
+                        let subject = row[groupColIndex] ? row[groupColIndex].replace(/"/g, '').trim() : '';
+                        let room = row[groupColIndex + 1] ? row[groupColIndex + 1].replace(/"/g, '').trim() : '';
+                        
+                        if (paraNum && subject && !isNaN(parseInt(paraNum))) {
+                            let teacher = '';
+                            if (lines[j + 1]) {
+                                let nextRow = lines[j + 1].split(',');
+                                teacher = nextRow[groupColIndex] ? nextRow[groupColIndex].replace(/"/g, '').trim() : '';
+                            }
+                            result.push({ para: paraNum, subject: subject, room: room, teacher: teacher });
+                        }
                     }
+                    break; // Нашли и собрали, дальше не ищем
                 }
             }
-        }
-
-        if (!groupFound) {
-            container.innerHTML = `<div class="error-msg">Группа ${targetGroup} не найдена в файле.</div>`;
-            return;
         }
 
         renderParsedSchedule(result, container);
     }
 
     function renderParsedSchedule(data, container) {
-        if (Object.keys(data).length === 0) {
-            container.innerHTML = '<div class="loading">Данные для группы СЭ-251 не найдены (возможно, пар нет).</div>';
+        if (data.length === 0) {
+            container.innerHTML = '<div class="loading">Данные для группы СЭ-251 не найдены (возможно, на этот день пар нет).</div>';
             return;
         }
 
         let html = '';
-        for (let date in data) {
-            html += `<div class="schedule-day">`;
-            html += `<div class="schedule-day-title">${date}</div>`;
-            
-            data[date].sort((a, b) => parseInt(a.para) - parseInt(b.para));
-            
-            data[date].forEach(lesson => {
-                html += `
-                    <div class="schedule-lesson">
-                        <div class="schedule-lesson-num">${lesson.para}</div>
-                        <div class="schedule-lesson-info">
-                            <div class="schedule-lesson-subj">${lesson.subject}</div>
-                            <div class="schedule-lesson-details">
-                                ${lesson.teacher ? `<span>👨‍🏫 ${lesson.teacher}</span>` : ''}
-                                ${lesson.room ? `<span>🚪 ${lesson.room}</span>` : ''}
-                            </div>
+        data.forEach(lesson => {
+            html += `
+                <div class="schedule-lesson">
+                    <div class="schedule-lesson-num">${lesson.para}</div>
+                    <div class="schedule-lesson-info">
+                        <div class="schedule-lesson-subj">${lesson.subject}</div>
+                        <div class="schedule-lesson-details">
+                            ${lesson.teacher ? `<span>👨‍🏫 ${lesson.teacher}</span>` : ''}
+                            ${lesson.room ? `<span>🚪 ${lesson.room}</span>` : ''}
                         </div>
                     </div>
-                `;
-            });
-            html += `</div>`;
-        }
+                </div>
+            `;
+        });
         container.innerHTML = html;
     }
 
