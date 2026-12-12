@@ -307,10 +307,10 @@
         });
     }
 
-    // --- ПАРЫ (УМНЫЙ ПОИСК ПО ВСЕМУ ФАЙЛУ) ---
+    // --- ПАРЫ (ИСПРАВЛЕННЫЙ ПОИСК) ---
     function loadScheduleFromCSV() {
         const container = document.getElementById('schedule-content');
-        container.innerHTML = '<div class="loading">Поиск группы в таблице...</div>';
+        container.innerHTML = '<div class="loading">Анализ таблицы...</div>';
 
         fetch('data.csv?t=' + new Date().getTime()) 
             .then(response => {
@@ -327,13 +327,12 @@
 
     function parseCSV(csvText, container) {
         const targetGroup = 'СЭ-251';
-        // Разбиваем файл на строки
         const lines = csvText.split(/\r?\n/);
         
-        let groupRowIndex = -1;
         let groupColIndex = -1;
+        let startRowIndex = -1;
 
-        // 1. Ищем строку, где есть СЭ-251 (сканируем весь файл)
+        // Ищем столбец с группой
         for (let i = 0; i < lines.length; i++) {
             if (lines[i].includes(targetGroup)) {
                 let cols = lines[i].split(',');
@@ -341,37 +340,34 @@
                     let cleanCell = cols[c].replace(/["\r\n]/g, '').trim();
                     if (cleanCell === targetGroup) {
                         groupColIndex = c;
-                        groupRowIndex = i;
+                        startRowIndex = i;
                         break;
                     }
                 }
-                if (groupColIndex !== -1) {
-                    break; // Нашли нужную строку и столбец, выходим из цикла
-                }
+                if (groupColIndex !== -1) break;
             }
         }
 
         if (groupColIndex === -1) {
-            container.innerHTML = '<div class="error-msg">Группа СЭ-251 не найдена в файле (проверьте текст выше).</div>';
+            container.innerHTML = '<div class="error-msg">Группа СЭ-251 не найдена.</div>';
             return;
         }
 
-        // 2. Собираем пары
         let allLessons = [];
         
         // Идем вниз от найденной строки
-        for (let j = groupRowIndex + 1; j < lines.length; j++) {
+        for (let j = startRowIndex + 1; j < lines.length; j++) {
             let row = lines[j].split(',');
             
-            // Если мы встретили новую группу (например, СЭ-252) в нашем столбце, значит наш блок закончился
+            // Проверяем, не началась ли другая группа
             let checkGroup = row[groupColIndex] ? row[groupColIndex].replace(/["\r\n]/g, '').trim() : '';
             if (checkGroup && checkGroup.match(/^[А-ЯЁ]{2,4}-\d{3}$/) && checkGroup !== targetGroup) {
                 break;
             }
 
-            let paraNum = row[1] ? row[1].replace(/["\r\n]/g, '').trim() : '';
+            // ИСПРАВЛЕНИЕ: Номера пар находятся в ПЕРВОМ столбце (индекс 0), а не во втором (1)
+            let paraNum = row[0] ? row[0].replace(/["\r\n]/g, '').trim() : '';
             
-            // Если это номер пары и в столбце есть текст
             if (paraNum && !isNaN(parseInt(paraNum)) && parseInt(paraNum) <= 7) {
                 let subject = row[groupColIndex] ? row[groupColIndex].replace(/["\r\n]/g, '').trim() : '';
                 if (subject) {
@@ -391,12 +387,11 @@
 
     function renderParsedSchedule(data, container) {
         if (data.length === 0) {
-            container.innerHTML = '<div class="loading">Группа найдена, но пар в расписании нет.</div>';
+            container.innerHTML = '<div class="loading">Группа найдена, но пары не распознаны.</div>';
             return;
         }
 
         let html = '';
-        // Сортируем по номеру пары
         data.sort((a, b) => parseInt(a.para) - parseInt(b.para));
         
         data.forEach(lesson => {
