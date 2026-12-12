@@ -4,11 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Расписание · Портал</title>
-    
-    <meta name="theme-color" content="#0a0a0a">
-    <meta name="mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    
     <style>
         :root {
             --bg: #0a0a0a; --card: #141414; --card-hover: #1c1c1c; --accent: #8b1a1a;
@@ -312,7 +307,7 @@
         });
     }
 
-    // --- ПАРЫ (ПРОСТОЙ ПОИСК) ---
+    // --- ПАРЫ ---
     function loadScheduleFromCSV() {
         const container = document.getElementById('schedule-content');
         container.innerHTML = '<div class="loading">Загрузка данных...</div>';
@@ -333,13 +328,11 @@
     function parseCSV(csvText, container) {
         const targetGroup = 'СЭ-251';
         const lines = csvText.split(/\r?\n/);
-        let result = [];
         let groupColIndex = -1;
 
-        // Ищем строку, где есть название группы
+        // 1. Ищем столбец с нашей группой
         for (let i = 0; i < lines.length; i++) {
             if (lines[i].includes(targetGroup)) {
-                // Разбиваем строку, чтобы найти номер столбца
                 let cols = lines[i].split(',');
                 for (let c = 0; c < cols.length; c++) {
                     if (cols[c].replace(/"/g, '').trim() === targetGroup) {
@@ -347,44 +340,68 @@
                         break;
                     }
                 }
-                
-                // Если нашли столбец, начинаем собирать данные из строк ниже
-                if (groupColIndex !== -1) {
-                    for (let j = i + 1; j < lines.length; j++) {
-                        let row = lines[j].split(',');
-                        // Если наткнулись на другую группу, останавливаемся
-                        if (row[groupColIndex] && row[groupColIndex].replace(/"/g, '').trim().match(/^[А-ЯЁ]{2,4}-\d{3}$/)) {
-                            break;
-                        }
+                if (groupColIndex !== -1) break; // Нашли, выходим
+            }
+        }
 
-                        let paraNum = row[1] ? row[1].replace(/"/g, '').trim() : '';
-                        let subject = row[groupColIndex] ? row[groupColIndex].replace(/"/g, '').trim() : '';
-                        let room = row[groupColIndex + 1] ? row[groupColIndex + 1].replace(/"/g, '').trim() : '';
-                        
-                        if (paraNum && subject && !isNaN(parseInt(paraNum))) {
-                            let teacher = '';
-                            if (lines[j + 1]) {
-                                let nextRow = lines[j + 1].split(',');
-                                teacher = nextRow[groupColIndex] ? nextRow[groupColIndex].replace(/"/g, '').trim() : '';
-                            }
-                            result.push({ para: paraNum, subject: subject, room: room, teacher: teacher });
-                        }
+        if (groupColIndex === -1) {
+            container.innerHTML = '<div class="error-msg">Группа СЭ-251 не найдена в файле.</div>';
+            return;
+        }
+
+        // 2. Собираем все пары для этой группы в один список
+        let allLessons = [];
+        for (let j = 0; j < lines.length; j++) {
+            let row = lines[j].split(',');
+            let paraNum = row[1] ? row[1].replace(/"/g, '').trim() : '';
+            
+            // Если это номер пары (1-7) и есть предмет в нашем столбце
+            if (paraNum && !isNaN(parseInt(paraNum)) && parseInt(paraNum) <= 7) {
+                let subject = row[groupColIndex] ? row[groupColIndex].replace(/"/g, '').trim() : '';
+                if (subject) {
+                    let room = row[groupColIndex + 1] ? row[groupColIndex + 1].replace(/"/g, '').trim() : '';
+                    let teacher = '';
+                    if (lines[j + 1]) {
+                        let nextRow = lines[j + 1].split(',');
+                        teacher = nextRow[groupColIndex] ? nextRow[groupColIndex].replace(/"/g, '').trim() : '';
                     }
-                    break; // Нашли и собрали, дальше не ищем
+                    allLessons.push({ para: paraNum, subject: subject, room: room, teacher: teacher });
                 }
             }
         }
 
-        renderParsedSchedule(result, container);
+        // 3. Определяем сегодняшний день недели (0 - Вс, 1 - Пн и т.д.)
+        let today = new Date().getDay();
+        
+        // В таблице обычно 6 дней (Пн-Сб). Берем индекс от 0 до 5.
+        let dayIndex = (today === 0) ? 5 : today - 1; // Если воскресенье, показываем субботу (или ничего)
+        
+        // Группируем пары по дням (по 5-6 пар в день, как в расписании)
+        // Допустим, в день максимум 6 пар. Вычисляем нужный кусок.
+        let lessonsPerDay = 6; 
+        let startIdx = dayIndex * lessonsPerDay;
+        let endIdx = startIdx + lessonsPerDay;
+        
+        let todayLessons = allLessons.slice(startIdx, endIdx);
+
+        // Если получилось пусто, показываем всё (на всякий случай)
+        if (todayLessons.length === 0) {
+            todayLessons = allLessons;
+        }
+
+        renderParsedSchedule(todayLessons, container);
     }
 
     function renderParsedSchedule(data, container) {
         if (data.length === 0) {
-            container.innerHTML = '<div class="loading">Данные для группы СЭ-251 не найдены (возможно, на этот день пар нет).</div>';
+            container.innerHTML = '<div class="loading">На сегодня пар нет или данные не найдены.</div>';
             return;
         }
 
         let html = '';
+        // Сортируем по номеру пары
+        data.sort((a, b) => parseInt(a.para) - parseInt(b.para));
+        
         data.forEach(lesson => {
             html += `
                 <div class="schedule-lesson">
