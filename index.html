@@ -56,6 +56,17 @@
         .stop.active { background: var(--accent-soft); border-color: var(--accent-bright); color: #fff; }
         .stop small { display: block; color: var(--text-muted); font-size: 0.72rem; margin-top: 3px; }
         .stop.active small { color: #c98a8a; }
+
+        /* Плашка "Ближайший через X минут" */
+        .next-bus-info {
+            background: #112211; border: 1px solid #166534; color: #4ade80;
+            padding: 10px 16px; border-radius: 10px; margin-bottom: 14px;
+            font-size: 0.95rem; font-weight: 600; display: none;
+            align-items: center; justify-content: center; gap: 6px;
+            animation: fadeIn .3s ease;
+        }
+        .next-bus-info span { color: #fff; }
+        .next-bus-info.no-buses { background: #2a1111; border-color: #5a1a1a; color: #ff8888; }
         
         .schedule { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; display: none; }
         .schedule.active { display: block; }
@@ -81,26 +92,11 @@
 
         .site-footer { text-align: center; color: #555; font-size: 0.7rem; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border); }
         
-        /* Стили для встроенной таблицы */
-        .iframe-container {
-            background: var(--card);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            overflow: hidden;
-            height: 75vh; /* Высота окна */
-            min-height: 500px;
-        }
-        iframe {
-            width: 100%;
-            height: 100%;
-            border: none;
-        }
-        .table-warning {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 0.8rem;
-            padding: 10px;
-        }
+        /* Встроенная таблица */
+        .iframe-container { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; height: 75vh; min-height: 500px; }
+        iframe { width: 100%; height: 100%; border: none; }
+        .table-warning { text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 10px; }
+        .table-warning a { color: var(--accent-bright); }
 
         @media (max-width: 520px) {
             .stop-selector { grid-template-columns: 1fr; }
@@ -144,6 +140,8 @@
                 <button class="stop active" data-stop="alena18">Алена-стоматологическая клиника <small>Сквер - д.п. Шалготарьян</small></button>
                 <button class="stop" data-stop="stom18">Стоматология (пр. Ленинградский) <small>д.п. Шалготарьян - Сквер</small></button>
             </div>
+            <div class="next-bus-info" id="next-info-alena18"></div>
+            <div class="next-bus-info" id="next-info-stom18"></div>
             <div class="schedule active" id="box-alena18">
                 <div class="schedule-head"><h2>Клиника «Алёна» → Сквер</h2></div>
                 <div class="times-grid" data-times="06:43,07:06,07:29,07:55,08:15,08:38,09:01,09:24,10:10,10:56,11:19,12:05,12:51,13:14,13:37,14:00,14:46,15:41,16:27,16:50,17:13,17:36,17:59,18:22,18:45,19:08"></div>
@@ -159,6 +157,8 @@
                 <button class="stop active" data-stop="stom85">Стоматология (пр. Ленинградский) <small>ТРК Променад-2 - ул. 1-я Линия</small></button>
                 <button class="stop" data-stop="zauz85">улица Заузелкова <small>ул. 1-я Линия - ТРК Променад-2</small></button>
             </div>
+            <div class="next-bus-info" id="next-info-stom85"></div>
+            <div class="next-bus-info" id="next-info-zauz85"></div>
             <div class="schedule active" id="box-stom85">
                 <div class="schedule-head"><h2>Стоматология → ул. 1-я Линия</h2></div>
                 <div class="times-grid" data-times="06:12,06:41,06:58,07:42,08:19,08:38,09:02,10:02,10:44,10:59,11:17,11:42,12:16,12:37,12:57,13:54,14:07,14:55,15:09,15:32,15:48,16:06,16:31,16:48,17:12,17:46,18:08,18:48,19:48,20:24"></div>
@@ -173,6 +173,7 @@
             <div class="stop-selector single">
                 <button class="stop active" data-stop="zauz87">улица Заузелкова <small>ул. 1-я Линия - д.п. Комсомольский</small></button>
             </div>
+            <div class="next-bus-info" id="next-info-zauz87"></div>
             <div class="schedule active" id="box-zauz87">
                 <div class="schedule-head"><h2>Заузелкова → д.п. Комсомольский</h2></div>
                 <div class="times-grid" data-times="06:47,06:56,07:26,08:21,08:38,09:09,09:41,10:00,10:36,10:55,11:25,11:38,12:20,12:40,13:18,14:16,14:35,14:50,15:30,15:55,16:15,16:27,17:10,17:31,17:50,18:12,18:43,19:30,19:38,20:18,21:03,21:25,21:46,23:10"></div>
@@ -183,6 +184,7 @@
             <div class="stop-selector single">
                 <button class="stop active" data-stop="zauz126">улица Заузелкова <small>Аэропорт - д.п. Комсомольский</small></button>
             </div>
+            <div class="next-bus-info" id="next-info-zauz126"></div>
             <div class="schedule active" id="box-zauz126">
                 <div class="schedule-head"><h2>Заузелкова → д.п. Комсомольский</h2></div>
                 <div class="times-grid" data-times="07:04,07:34,07:57,08:22,08:42,09:17,09:49,10:09,10:34,11:04,11:49,12:17,12:44,13:57,14:24,14:49,15:37,16:04,16:29,16:54,17:20,17:47,18:12,18:37,19:07,20:14,21:49"></div>
@@ -231,11 +233,10 @@
         </header>
         
         <div class="table-warning">
-            Если таблица не отображается, нажмите <a href="https://docs.google.com/spreadsheets/d/1Zpi_zeo3whDWeX1QqX7oFYnoeDTRh15XGjFyB3cgW8E/edit?usp=sharing" target="_blank" style="color: var(--accent-bright);">сюда</a>, чтобы открыть её в новой вкладке.
+            Если таблица не отображается, нажмите <a href="https://docs.google.com/spreadsheets/d/1Zpi_zeo3whDWeX1QqX7oFYnoeDTRh15XGjFyB3cgW8E/edit?usp=sharing" target="_blank">сюда</a>, чтобы открыть её.
         </div>
 
         <div class="iframe-container">
-            <!-- Встраиваем гугл таблицу. gid=1388029638 указывает на ваш лист с расписанием -->
             <iframe src="https://docs.google.com/spreadsheets/d/1Zpi_zeo3whDWeX1QqX7oFYnoeDTRh15XGjFyB3cgW8E/edit?usp=sharing&gid=1388029638&rm=minimal&widget=true&headers=false"></iframe>
         </div>
         
@@ -246,7 +247,7 @@
 
 <script>
 (function() {
-    // --- Навигация ---
+    // --- 1. Навигация по вкладкам (Автобусы / Звонки / Пары) ---
     document.querySelectorAll('.nav-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
             document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -259,7 +260,36 @@
         });
     });
 
-    // --- Автобусы (Логика) ---
+    // --- 2. Переключение маршрутов автобусов (18, 85...) ---
+    document.querySelectorAll('.tab').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
+            document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
+            btn.classList.add('active');
+            document.getElementById('panel-' + btn.dataset.route).classList.add('active');
+            updateHighlights(); // Обновляем подсветку при смене маршрута
+        });
+    });
+
+    // --- 3. Переключение остановок ---
+    document.querySelectorAll('.stop').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var panel = btn.closest('.panel');
+            panel.querySelectorAll('.stop').forEach(function(b) { b.classList.remove('active'); });
+            panel.querySelectorAll('.schedule').forEach(function(b) { b.classList.remove('active'); });
+            panel.querySelectorAll('.next-bus-info').forEach(function(b) { b.style.display = 'none'; });
+            
+            btn.classList.add('active');
+            document.getElementById('box-' + btn.dataset.stop).classList.add('active');
+            
+            var infoBlock = document.getElementById('next-info-' + btn.dataset.stop);
+            if(infoBlock) infoBlock.style.display = 'flex';
+            
+            updateHighlights();
+        });
+    });
+
+    // --- 4. Отрисовка времени ---
     function renderTimes() {
         document.querySelectorAll('.times-grid').forEach(function(grid) {
             var times = grid.dataset.times.split(',');
@@ -282,6 +312,7 @@
         });
     }
 
+    // --- 5. Подсветка и расчет "Ближайший через X минут" ---
     function updateHighlights() {
         var now = new Date();
         var currentTotalMinutes = (now.getHours() * 60) + now.getMinutes();
@@ -291,7 +322,11 @@
         document.querySelectorAll('.times-grid').forEach(function(grid) {
             var badges = Array.from(grid.children);
             var nextFound = false;
+            var nextTimeStr = '';
+            var diffMins = 0;
+            
             badges.forEach(function(b) { b.classList.remove('past', 'next'); });
+
             badges.forEach(function(b) {
                 var parts = b.dataset.time.split(':');
                 var timeTotalMinutes = (parseInt(parts[0]) * 60) + parseInt(parts[1]);
@@ -300,15 +335,45 @@
                 } else if (!nextFound) {
                     b.classList.add('next');
                     nextFound = true;
+                    nextTimeStr = b.dataset.time;
+                    diffMins = timeTotalMinutes - currentTotalMinutes;
                 }
             });
+
+            var boxId = grid.parentElement.id; 
+            var stopId = boxId.replace('box-', ''); 
+            var infoBlock = document.getElementById('next-info-' + stopId);
+
+            if (infoBlock) {
+                if (nextFound) {
+                    infoBlock.classList.remove('no-buses');
+                    if (diffMins === 0) {
+                        infoBlock.innerHTML = 'Ближайший <span>сейчас</span>';
+                    } else {
+                        infoBlock.innerHTML = 'Ближайший через <span>' + diffMins + ' мин</span>';
+                    }
+                } else {
+                    infoBlock.innerHTML = 'На сегодня рейсов больше нет';
+                    infoBlock.classList.add('no-buses');
+                }
+            }
         });
     }
 
     // --- Инициализация ---
     renderTimes();
+    
+    // Показываем плашку для первой активной остановки при загрузке
+    document.querySelectorAll('.panel.active').forEach(function(panel) {
+        var activeStop = panel.querySelector('.stop.active');
+        if (activeStop) {
+            var infoBlock = document.getElementById('next-info-' + activeStop.dataset.stop);
+            if (infoBlock) infoBlock.style.display = 'flex';
+        }
+    });
+
     updateHighlights();
-    setInterval(updateHighlights, 60000);
+    setInterval(updateHighlights, 60000); // Обновление каждую минуту
 })();
 </script>
 </body>
