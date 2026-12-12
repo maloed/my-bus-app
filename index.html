@@ -215,7 +215,7 @@
     <div class="view" id="view-classes">
         <header class="site-header">
             <h1>Расписание <span>пар</span></h1>
-            <p>Группа СЭ-251 (сегодня)</p>
+            <p>Группа СЭ-251</p>
         </header>
         <div id="schedule-content">
             <div class="loading">Загрузка данных...</div>
@@ -307,10 +307,10 @@
         });
     }
 
-    // --- ПАРЫ (ИСПРАВЛЕННЫЙ ПОИСК) ---
+    // --- ПАРЫ ---
     function loadScheduleFromCSV() {
         const container = document.getElementById('schedule-content');
-        container.innerHTML = '<div class="loading">Анализ таблицы...</div>';
+        container.innerHTML = '<div class="loading">Загрузка данных...</div>';
 
         fetch('data.csv?t=' + new Date().getTime()) 
             .then(response => {
@@ -332,7 +332,7 @@
         let groupColIndex = -1;
         let startRowIndex = -1;
 
-        // Ищем столбец с группой
+        // 1. Ищем столбец с группой
         for (let i = 0; i < lines.length; i++) {
             if (lines[i].includes(targetGroup)) {
                 let cols = lines[i].split(',');
@@ -355,7 +355,7 @@
 
         let allLessons = [];
         
-        // Идем вниз от найденной строки
+        // 2. Идем вниз и собираем ВСЁ, что есть в столбце
         for (let j = startRowIndex + 1; j < lines.length; j++) {
             let row = lines[j].split(',');
             
@@ -365,19 +365,33 @@
                 break;
             }
 
-            // ИСПРАВЛЕНИЕ: Номера пар находятся в ПЕРВОМ столбце (индекс 0), а не во втором (1)
+            // Ищем номер пары в первом столбце (или во втором, на всякий случай)
             let paraNum = row[0] ? row[0].replace(/["\r\n]/g, '').trim() : '';
+            if (!paraNum || isNaN(parseInt(paraNum))) {
+                paraNum = row[1] ? row[1].replace(/["\r\n]/g, '').trim() : ''; // Резерв
+            }
+
+            let subject = row[groupColIndex] ? row[groupColIndex].replace(/["\r\n]/g, '').trim() : '';
             
-            if (paraNum && !isNaN(parseInt(paraNum)) && parseInt(paraNum) <= 7) {
-                let subject = row[groupColIndex] ? row[groupColIndex].replace(/["\r\n]/g, '').trim() : '';
-                if (subject) {
-                    let room = row[groupColIndex + 1] ? row[groupColIndex + 1].replace(/["\r\n]/g, '').trim() : '';
-                    let teacher = '';
-                    if (lines[j + 1]) {
-                        let nextRow = lines[j + 1].split(',');
-                        teacher = nextRow[groupColIndex] ? nextRow[groupColIndex].replace(/["\r\n]/g, '').trim() : '';
-                    }
-                    allLessons.push({ para: paraNum, subject: subject, room: room, teacher: teacher });
+            // Если есть текст предмета
+            if (subject) {
+                let room = row[groupColIndex + 1] ? row[groupColIndex + 1].replace(/["\r\n]/g, '').trim() : '';
+                let teacher = '';
+                
+                // Преподаватель на следующей строке
+                if (lines[j + 1]) {
+                    let nextRow = lines[j + 1].split(',');
+                    teacher = nextRow[groupColIndex] ? nextRow[groupColIndex].replace(/["\r\n]/g, '').trim() : '';
+                }
+                
+                // Если это не похоже на предмет (слишком коротко или это просто цифра), пропускаем
+                if (subject.length > 3) {
+                    allLessons.push({ 
+                        para: (paraNum && !isNaN(parseInt(paraNum))) ? paraNum : '?', 
+                        subject: subject, 
+                        room: room, 
+                        teacher: teacher 
+                    });
                 }
             }
         }
@@ -387,12 +401,11 @@
 
     function renderParsedSchedule(data, container) {
         if (data.length === 0) {
-            container.innerHTML = '<div class="loading">Группа найдена, но пары не распознаны.</div>';
+            container.innerHTML = '<div class="loading">Пар не найдено.</div>';
             return;
         }
 
         let html = '';
-        data.sort((a, b) => parseInt(a.para) - parseInt(b.para));
         
         data.forEach(lesson => {
             html += `
