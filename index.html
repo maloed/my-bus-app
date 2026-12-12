@@ -329,14 +329,18 @@
         const targetGroup = 'СЭ-251';
         const lines = csvText.split(/\r?\n/);
         let groupColIndex = -1;
+        let groupRowIndex = -1;
 
-        // 1. Ищем столбец с нашей группой
+        // 1. Ищем группу в любом месте строки (игнорируя кавычки)
         for (let i = 0; i < lines.length; i++) {
             if (lines[i].includes(targetGroup)) {
                 let cols = lines[i].split(',');
                 for (let c = 0; c < cols.length; c++) {
-                    if (cols[c].replace(/"/g, '').trim() === targetGroup) {
+                    // Очищаем ячейку от кавычек, пробелов и переносов строк
+                    let cleanCell = cols[c].replace(/["\r\n]/g, '').trim();
+                    if (cleanCell === targetGroup) {
                         groupColIndex = c;
+                        groupRowIndex = i;
                         break;
                     }
                 }
@@ -349,42 +353,41 @@
             return;
         }
 
-        // 2. Собираем все пары для этой группы в один список
+        // 2. Собираем все пары для этой группы
         let allLessons = [];
-        for (let j = 0; j < lines.length; j++) {
+        // Идем от найденной строки с группой вниз
+        for (let j = groupRowIndex + 1; j < lines.length; j++) {
             let row = lines[j].split(',');
-            let paraNum = row[1] ? row[1].replace(/"/g, '').trim() : '';
+            let paraNum = row[1] ? row[1].replace(/["\r\n]/g, '').trim() : '';
             
             // Если это номер пары (1-7) и есть предмет в нашем столбце
             if (paraNum && !isNaN(parseInt(paraNum)) && parseInt(paraNum) <= 7) {
-                let subject = row[groupColIndex] ? row[groupColIndex].replace(/"/g, '').trim() : '';
+                let subject = row[groupColIndex] ? row[groupColIndex].replace(/["\r\n]/g, '').trim() : '';
                 if (subject) {
-                    let room = row[groupColIndex + 1] ? row[groupColIndex + 1].replace(/"/g, '').trim() : '';
+                    let room = row[groupColIndex + 1] ? row[groupColIndex + 1].replace(/["\r\n]/g, '').trim() : '';
                     let teacher = '';
                     if (lines[j + 1]) {
                         let nextRow = lines[j + 1].split(',');
-                        teacher = nextRow[groupColIndex] ? nextRow[groupColIndex].replace(/"/g, '').trim() : '';
+                        teacher = nextRow[groupColIndex] ? nextRow[groupColIndex].replace(/["\r\n]/g, '').trim() : '';
                     }
                     allLessons.push({ para: paraNum, subject: subject, room: room, teacher: teacher });
                 }
             }
         }
 
-        // 3. Определяем сегодняшний день недели (0 - Вс, 1 - Пн и т.д.)
+        // 3. Определяем сегодняшний день и отрезаем нужный кусок
         let today = new Date().getDay();
+        // В таблице обычно 6 дней (Пн-Сб). 0 - Вс, 1 - Пн и т.д.
+        let dayIndex = (today === 0) ? 5 : today - 1; 
         
-        // В таблице обычно 6 дней (Пн-Сб). Берем индекс от 0 до 5.
-        let dayIndex = (today === 0) ? 5 : today - 1; // Если воскресенье, показываем субботу (или ничего)
-        
-        // Группируем пары по дням (по 5-6 пар в день, как в расписании)
-        // Допустим, в день максимум 6 пар. Вычисляем нужный кусок.
+        // Предполагаем, что в день максимум 6 пар
         let lessonsPerDay = 6; 
         let startIdx = dayIndex * lessonsPerDay;
         let endIdx = startIdx + lessonsPerDay;
         
         let todayLessons = allLessons.slice(startIdx, endIdx);
 
-        // Если получилось пусто, показываем всё (на всякий случай)
+        // Если вдруг по индексам не попали (таблица меньше), показываем всё
         if (todayLessons.length === 0) {
             todayLessons = allLessons;
         }
@@ -399,7 +402,6 @@
         }
 
         let html = '';
-        // Сортируем по номеру пары
         data.sort((a, b) => parseInt(a.para) - parseInt(b.para));
         
         data.forEach(lesson => {
