@@ -350,13 +350,13 @@
         });
     }
 
-    // --- ПАРЫ (ЗАГРУЗКА ИЗ API) ---
+    // --- ПАРЫ (УМНАЯ ЗАГРУЗКА) ---
     function loadScheduleFromAPI() {
         const container = document.getElementById('schedule-content');
         container.innerHTML = '<div class="loading">Загрузка расписания...</div>';
 
         const targetGroup = 'СЭ-251';
-      const apiUrl = 'https://script.google.com/macros/s/AKfycbwoKkb20i1DsO7X83TeczZBwbLo36SGWVGc0_SBxxqFgFGmWH-QMTOwT70c0rMz0-sp/exec';
+        const apiUrl = 'https://script.google.com/macros/s/AKfycbwoKkb20i1DsO7X83TeczZBwbLo36SGWVGc0_SBxxqFgFGmWH-QMTOwT70c0rMz0-sp/exec';
 
         fetch(apiUrl)
             .then(response => {
@@ -364,33 +364,36 @@
                 return response.json();
             })
             .then(data => {
-                let lessons = [];
+                let now = new Date();
+                let currentHour = now.getHours();
                 
-                // Если сегодня воскресенье (0), показываем понедельник
-                let today = new Date();
-                if (today.getDay() === 0) {
-                    today.setDate(today.getDate() + 1); 
+                // Если сейчас вечер (например, после 16:00), показываем завтрашний день
+                let isEvening = currentHour >= 16; 
+                
+                let targetDate = new Date(now);
+                
+                if (isEvening) {
+                    // Если вечер, прибавляем день (и пропускаем воскресенье)
+                    targetDate.setDate(targetDate.getDate() + 1);
+                    if (targetDate.getDay() === 0) targetDate.setDate(targetDate.getDate() + 1);
+                } else {
+                    // Если утро/день и сегодня воскресенье — показываем понедельник
+                    if (targetDate.getDay() === 0) targetDate.setDate(targetDate.getDate() + 1);
                 }
-                let todayStr = today.toLocaleDateString('ru-RU'); // DD.MM.YYYY
                 
-                // Умный поиск даты (игнорируем лишние нули)
+                let targetStr = targetDate.toLocaleDateString('ru-RU');
+
+                // Ищем этот день в базе
                 let targetDay = data.days.find(d => {
                     let parts = d.date.split('.');
                     let formattedDate = parseInt(parts[0]) + '.' + parseInt(parts[1]) + '.' + parts[2];
-                    
-                    let todayParts = todayStr.split('.');
+                    let todayParts = targetStr.split('.');
                     let formattedToday = parseInt(todayParts[0]) + '.' + parseInt(todayParts[1]) + '.' + todayParts[2];
-                    
                     return formattedDate === formattedToday;
                 });
-                
-                // Если сегодня нет, берем первый день из списка
-                if (!targetDay && data.days.length > 0) {
-                    targetDay = data.days[0];
-                }
 
                 if (!targetDay) {
-                    container.innerHTML = '<div class="error-msg">Расписание на сегодня не найдено.</div>';
+                    container.innerHTML = '<div class="error-msg">Расписание на ближайший день не найдено.</div>';
                     return;
                 }
 
