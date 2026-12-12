@@ -91,7 +91,6 @@
 
         .site-footer { text-align: center; color: #555; font-size: 0.7rem; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border); }
         
-        /* Стили для карточек пар */
         #schedule-content { background: var(--card); border-radius: 12px; padding: 15px; border: 1px solid var(--border); }
         .schedule-day { margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
         .schedule-day:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
@@ -235,7 +234,7 @@
     <div class="view" id="view-classes">
         <header class="site-header">
             <h1>Расписание <span>пар</span></h1>
-            <p>Группа СЭ-251 (сегодня)</p>
+            <p>Группа СЭ-251</p>
         </header>
         <div id="schedule-content">
             <div class="loading">Загрузка расписания...</div>
@@ -367,11 +366,23 @@
             .then(data => {
                 let lessons = [];
                 
-                // Ищем сегодняшнюю дату (или ближайшую)
-                let todayStr = new Date().toLocaleDateString('ru-RU'); // DD.MM.YYYY
+                // Если сегодня воскресенье (0), показываем понедельник
+                let today = new Date();
+                if (today.getDay() === 0) {
+                    today.setDate(today.getDate() + 1); 
+                }
+                let todayStr = today.toLocaleDateString('ru-RU'); // DD.MM.YYYY
                 
-                // В JSON дата в формате "20.11.2026"
-                let targetDay = data.days.find(d => d.date === todayStr);
+                // Умный поиск даты (игнорируем лишние нули)
+                let targetDay = data.days.find(d => {
+                    let parts = d.date.split('.');
+                    let formattedDate = parseInt(parts[0]) + '.' + parseInt(parts[1]) + '.' + parts[2];
+                    
+                    let todayParts = todayStr.split('.');
+                    let formattedToday = parseInt(todayParts[0]) + '.' + parseInt(todayParts[1]) + '.' + todayParts[2];
+                    
+                    return formattedDate === formattedToday;
+                });
                 
                 // Если сегодня нет, берем первый день из списка
                 if (!targetDay && data.days.length > 0) {
@@ -383,7 +394,6 @@
                     return;
                 }
 
-                // Ищем пары для нашей группы в этот день
                 let groupSchedule = targetDay.groups[targetGroup];
                 
                 if (!groupSchedule || groupSchedule.length === 0) {
@@ -391,7 +401,6 @@
                     return;
                 }
 
-                // Формируем HTML
                 let html = `<div class="schedule-day-title">${targetDay.weekday.toUpperCase()} (${targetDay.date})</div>`;
                 
                 groupSchedule.forEach(item => {
