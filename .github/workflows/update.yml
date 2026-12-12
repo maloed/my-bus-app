@@ -16,7 +16,7 @@ jobs:
 
       - name: Download CSV from Google
         run: |
-          curl -L "https://docs.google.com/spreadsheets/d/1Zpi_zeo3whDWeX1QqX7oFYnoeDTRh15XGjFyB3cgW8E/gviz/tq?tqx=out:csv&sheet=Лист1" -o data.csv
+          curl -L "https://docs.google.com/spreadsheets/d/1Zpi_zeo3whDWeX1QqX7oFYnoeDTRh15XGjFyB3cgW8E/export?format=csv" -o data.csv
 
       - name: Commit and Push
         run: |
