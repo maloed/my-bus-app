@@ -56,8 +56,7 @@
         .stop.active { background: var(--accent-soft); border-color: var(--accent-bright); color: #fff; }
         .stop small { display: block; color: var(--text-muted); font-size: 0.72rem; margin-top: 3px; }
         .stop.active small { color: #c98a8a; }
-
-        /* Плашка "Ближайший через X минут" */
+        
         .next-bus-info {
             background: #112211; border: 1px solid #166534; color: #4ade80;
             padding: 10px 16px; border-radius: 10px; margin-bottom: 14px;
@@ -92,11 +91,19 @@
 
         .site-footer { text-align: center; color: #555; font-size: 0.7rem; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border); }
         
-        /* Встроенная таблица */
-        .iframe-container { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; height: 75vh; min-height: 500px; }
-        iframe { width: 100%; height: 100%; border: none; }
-        .table-warning { text-align: center; color: var(--text-muted); font-size: 0.8rem; padding: 10px; }
-        .table-warning a { color: var(--accent-bright); }
+        /* Стили для карточек пар */
+        #schedule-content { background: var(--card); border-radius: 12px; padding: 15px; border: 1px solid var(--border); }
+        .schedule-day { margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+        .schedule-day:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .schedule-day-title { font-size: 1.1rem; font-weight: 600; color: var(--accent-bright); margin-bottom: 10px; }
+        .schedule-lesson { display: flex; gap: 12px; margin-bottom: 10px; background: var(--time-bg); padding: 10px; border-radius: 8px; }
+        .schedule-lesson-num { font-family: 'SF Mono', 'Consolas', monospace; font-weight: bold; color: var(--text-muted); font-size: 1.1rem; width: 25px; text-align: center; }
+        .schedule-lesson-info { flex: 1; }
+        .schedule-lesson-subj { font-weight: 600; color: var(--text); margin-bottom: 2px; }
+        .schedule-lesson-details { font-size: 0.8rem; color: var(--text-muted); display: flex; gap: 15px; flex-wrap: wrap; }
+
+        .loading { text-align: center; padding: 30px; color: var(--text-muted); font-size: 1rem; }
+        .error-msg { text-align: center; padding: 30px; color: #ff8888; font-size: 0.9rem; }
 
         @media (max-width: 520px) {
             .stop-selector { grid-template-columns: 1fr; }
@@ -105,7 +112,6 @@
             .tab { padding: 7px 16px; font-size: 0.85rem; }
             .nav-btn { padding: 6px 12px; font-size: 0.75rem; }
             .call-table td, .call-table th { font-size: 0.75rem; }
-            .iframe-container { height: 60vh; }
         }
     </style>
 </head>
@@ -225,29 +231,23 @@
         <footer class="site-footer">Данные со стенда</footer>
     </div>
 
-    <!-- ПАРЫ (ВСТРОЕННАЯ ТАБЛИЦА) -->
+    <!-- ПАРЫ (API) -->
     <div class="view" id="view-classes">
         <header class="site-header">
             <h1>Расписание <span>пар</span></h1>
-            <p>Актуальная таблица техникума</p>
+            <p>Группа СЭ-251 (сегодня)</p>
         </header>
-        
-        <div class="table-warning">
-            Если таблица не отображается, нажмите <a href="https://docs.google.com/spreadsheets/d/1Zpi_zeo3whDWeX1QqX7oFYnoeDTRh15XGjFyB3cgW8E/edit?usp=sharing" target="_blank">сюда</a>, чтобы открыть её.
+        <div id="schedule-content">
+            <div class="loading">Загрузка расписания...</div>
         </div>
-
-        <div class="iframe-container">
-            <iframe src="https://docs.google.com/spreadsheets/d/1Zpi_zeo3whDWeX1QqX7oFYnoeDTRh15XGjFyB3cgW8E/edit?usp=sharing&gid=1388029638&rm=minimal&widget=true&headers=false"></iframe>
-        </div>
-        
-        <footer class="site-footer">Источник: Google Таблица ККСТ</footer>
+        <footer class="site-footer">Источник: API ККСТ</footer>
     </div>
 
 </div>
 
 <script>
 (function() {
-    // --- 1. Навигация по вкладкам (Автобусы / Звонки / Пары) ---
+    // --- Навигация ---
     document.querySelectorAll('.nav-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
             document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -257,21 +257,21 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
             
             if (btn.dataset.view === 'bus') updateHighlights();
+            if (btn.dataset.view === 'classes') loadScheduleFromAPI();
         });
     });
 
-    // --- 2. Переключение маршрутов автобусов (18, 85...) ---
+    // --- Автобусы ---
     document.querySelectorAll('.tab').forEach(function(btn) {
         btn.addEventListener('click', function() {
             document.querySelectorAll('.tab').forEach(function(b) { b.classList.remove('active'); });
             document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
             btn.classList.add('active');
             document.getElementById('panel-' + btn.dataset.route).classList.add('active');
-            updateHighlights(); // Обновляем подсветку при смене маршрута
+            updateHighlights();
         });
     });
 
-    // --- 3. Переключение остановок ---
     document.querySelectorAll('.stop').forEach(function(btn) {
         btn.addEventListener('click', function() {
             var panel = btn.closest('.panel');
@@ -289,7 +289,6 @@
         });
     });
 
-    // --- 4. Отрисовка времени ---
     function renderTimes() {
         document.querySelectorAll('.times-grid').forEach(function(grid) {
             var times = grid.dataset.times.split(',');
@@ -312,7 +311,6 @@
         });
     }
 
-    // --- 5. Подсветка и расчет "Ближайший через X минут" ---
     function updateHighlights() {
         var now = new Date();
         var currentTotalMinutes = (now.getHours() * 60) + now.getMinutes();
@@ -322,11 +320,8 @@
         document.querySelectorAll('.times-grid').forEach(function(grid) {
             var badges = Array.from(grid.children);
             var nextFound = false;
-            var nextTimeStr = '';
             var diffMins = 0;
-            
             badges.forEach(function(b) { b.classList.remove('past', 'next'); });
-
             badges.forEach(function(b) {
                 var parts = b.dataset.time.split(':');
                 var timeTotalMinutes = (parseInt(parts[0]) * 60) + parseInt(parts[1]);
@@ -335,7 +330,6 @@
                 } else if (!nextFound) {
                     b.classList.add('next');
                     nextFound = true;
-                    nextTimeStr = b.dataset.time;
                     diffMins = timeTotalMinutes - currentTotalMinutes;
                 }
             });
@@ -347,11 +341,8 @@
             if (infoBlock) {
                 if (nextFound) {
                     infoBlock.classList.remove('no-buses');
-                    if (diffMins === 0) {
-                        infoBlock.innerHTML = 'Ближайший <span>сейчас</span>';
-                    } else {
-                        infoBlock.innerHTML = 'Ближайший через <span>' + diffMins + ' мин</span>';
-                    }
+                    if (diffMins === 0) infoBlock.innerHTML = 'Ближайший <span>сейчас</span>';
+                    else infoBlock.innerHTML = 'Ближайший через <span>' + diffMins + ' мин</span>';
                 } else {
                     infoBlock.innerHTML = 'На сегодня рейсов больше нет';
                     infoBlock.classList.add('no-buses');
@@ -360,10 +351,88 @@
         });
     }
 
+    // --- ПАРЫ (ЗАГРУЗКА ИЗ API) ---
+    function loadScheduleFromAPI() {
+        const container = document.getElementById('schedule-content');
+        container.innerHTML = '<div class="loading">Загрузка расписания...</div>';
+
+        const targetGroup = 'СЭ-251';
+        const apiUrl = 'https://kkst-schedule.kkst-schedule.workers.dev/api/schedule';
+
+        fetch(apiUrl)
+            .then(response => {
+                if (!response.ok) throw new Error('Ошибка API');
+                return response.json();
+            })
+            .then(data => {
+                let lessons = [];
+                
+                // Ищем сегодняшнюю дату (или ближайшую)
+                let todayStr = new Date().toLocaleDateString('ru-RU'); // DD.MM.YYYY
+                
+                // В JSON дата в формате "20.11.2026"
+                let targetDay = data.days.find(d => d.date === todayStr);
+                
+                // Если сегодня нет, берем первый день из списка
+                if (!targetDay && data.days.length > 0) {
+                    targetDay = data.days[0];
+                }
+
+                if (!targetDay) {
+                    container.innerHTML = '<div class="error-msg">Расписание на сегодня не найдено.</div>';
+                    return;
+                }
+
+                // Ищем пары для нашей группы в этот день
+                let groupSchedule = targetDay.groups[targetGroup];
+                
+                if (!groupSchedule || groupSchedule.length === 0) {
+                    container.innerHTML = `<div class="loading">На ${targetDay.weekday} (${targetDay.date}) пар у группы ${targetGroup} нет.</div>`;
+                    return;
+                }
+
+                // Формируем HTML
+                let html = `<div class="schedule-day-title">${targetDay.weekday.toUpperCase()} (${targetDay.date})</div>`;
+                
+                groupSchedule.forEach(item => {
+                    if (item.type === 'pair') {
+                        let subjStr = item.items.map(i => i.subject).join(', ');
+                        let teacherStr = item.items.map(i => i.teacher).join(', ');
+                        
+                        html += `
+                            <div class="schedule-lesson">
+                                <div class="schedule-lesson-num">${item.n}</div>
+                                <div class="schedule-lesson-info">
+                                    <div class="schedule-lesson-subj">${subjStr}</div>
+                                    <div class="schedule-lesson-details">
+                                        <span>⏰ ${item.start} - ${item.end}</span>
+                                        ${teacherStr ? `<span>👨‍🏫 ${teacherStr}</span>` : ''}
+                                        ${item.aud ? `<span>🚪 ${item.aud}</span>` : ''}
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    } else if (item.type === 'window') {
+                        html += `
+                            <div class="schedule-lesson" style="opacity: 0.5;">
+                                <div class="schedule-lesson-num">-</div>
+                                <div class="schedule-lesson-info">
+                                    <div class="schedule-lesson-subj">ОКНО</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                container.innerHTML = html;
+            })
+            .catch(err => {
+                container.innerHTML = `<div class="error-msg">Ошибка загрузки: ${err.message}</div>`;
+            });
+    }
+
     // --- Инициализация ---
     renderTimes();
-    
-    // Показываем плашку для первой активной остановки при загрузке
     document.querySelectorAll('.panel.active').forEach(function(panel) {
         var activeStop = panel.querySelector('.stop.active');
         if (activeStop) {
@@ -371,9 +440,8 @@
             if (infoBlock) infoBlock.style.display = 'flex';
         }
     });
-
     updateHighlights();
-    setInterval(updateHighlights, 60000); // Обновление каждую минуту
+    setInterval(updateHighlights, 60000);
 })();
 </script>
 </body>
